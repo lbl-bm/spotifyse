@@ -19,10 +19,14 @@ const providers = ["github", "apple"] as const;
 type Provider = typeof providers[number];
 const providerName = { github: "GitHub", apple: "Apple" };
 
-function errorText(message: string) {
-  return /fetch|network|load failed/i.test(message)
+function errorText(cause: unknown) {
+  if (!(cause instanceof Error)) return "Please try again.";
+  if (("code" in cause && cause.code === "over_email_send_rate_limit") || cause.message === "email rate limit exceeded") {
+    return "The hourly email limit has been reached. Try again in an hour, or use another sign-in method.";
+  }
+  return /fetch|network|load failed/i.test(cause.message)
     ? "The account service could not be reached. Please try again."
-    : message;
+    : cause.message;
 }
 
 function AuthForm({ initialView, expired }: { initialView: AuthView; expired: boolean }) {
@@ -31,7 +35,7 @@ function AuthForm({ initialView, expired }: { initialView: AuthView; expired: bo
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const [error, setError] = useState(expired ? "This link could not be verified. Request a new link in this browser." : "");
+  const [error, setError] = useState(expired ? "This link has expired or could not be verified. Request a new link here and open the latest email in this browser." : "");
   const [enabled, setEnabled] = useState<Provider[]>([]);
   const [confirmEmail, setConfirmEmail] = useState(false);
   const label = labels[view];
@@ -89,7 +93,7 @@ function AuthForm({ initialView, expired }: { initialView: AuthView; expired: bo
         setNotice("Check your inbox and open the link in this browser.");
       }
     } catch (cause) {
-      setError(errorText(cause instanceof Error ? cause.message : "Please try again."));
+      setError(errorText(cause));
     } finally { setBusy(false); }
   }
 
@@ -100,7 +104,7 @@ function AuthForm({ initialView, expired }: { initialView: AuthView; expired: bo
       const { error } = await browserClient().auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + "/auth/callback" } });
       if (error) throw error;
     } catch (cause) {
-      setError(errorText(cause instanceof Error ? cause.message : "Please try again."));
+      setError(errorText(cause));
       setBusy(false);
     }
   }
@@ -138,12 +142,24 @@ export default function AuthModal() {
   const { view, isOpen, onOpen } = useAuthModal();
   const [expired, setExpired] = useState(false);
   useEffect(() => {
-    const url = new URL(location.href);
-    if (url.searchParams.get("auth") !== "expired") return;
-    url.searchParams.delete("auth");
-    history.replaceState(history.state, "", url);
-    onOpen("login");
-    setExpired(true);
+    function handleEmailLinkError() {
+      const url = new URL(location.href);
+      const fragment = new URLSearchParams(url.hash.slice(1));
+      const expiredQuery = url.searchParams.get("error_code") === "otp_expired";
+      const expiredFragment = fragment.get("error_code") === "otp_expired";
+      if (url.searchParams.get("auth") !== "expired" && !expiredQuery && !expiredFragment) return;
+      url.searchParams.delete("auth");
+      if (expiredQuery) {
+        for (const key of ["error", "error_code", "error_description"]) url.searchParams.delete(key);
+      }
+      if (expiredFragment) url.hash = "";
+      history.replaceState(history.state, "", url);
+      onOpen("login");
+      setExpired(true);
+    }
+    handleEmailLinkError();
+    window.addEventListener("hashchange", handleEmailLinkError);
+    return () => window.removeEventListener("hashchange", handleEmailLinkError);
   }, [onOpen]);
   useEffect(() => useAuthModal.subscribe((state, prev) => {
     if (prev.isOpen && !state.isOpen) setExpired(false);
