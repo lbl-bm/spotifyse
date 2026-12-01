@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Figtree, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Sidebar from "@/components/Sidebar";
-import SupabaseProvider from "@/providers/SupabaseProviders";
 import UserProvider from "@/providers/UserProvider";
 import ModalProvider from "@/providers/ModalProvider";
 import ToasterProvider from "@/providers/ToasterProvider";
@@ -35,13 +34,11 @@ export default async function RootLayout({
     <html lang="en">
       <body className={`${font.variable} ${geistMono.variable} antialiased`}>
         <ToasterProvider />
-        <SupabaseProvider>
           <UserProvider>
             <ModalProvider />
             <Sidebar songs={userSongs}>{children}</Sidebar>
             <Player/>
           </UserProvider>
-        </SupabaseProvider>
       </body>
     </html>
   );

@@ -1,13 +1,10 @@
 import { Song } from "@/types";
-import { createServerComponentClient } from "@supabase/auth-helpers-nextjs";
-import { cookies } from "next/headers";
+import { serverClient } from "@/lib/supabase/server";
 
 const getSongs = async (): Promise<Song[]> => {
   // 创建 Supabase 客户端
 
-  const supabase = createServerComponentClient({
-    cookies: cookies,
-  });
+  const supabase = await serverClient();
 
   // 从 "songs" 表中选择所有歌曲，并按创建时间降序排列
 

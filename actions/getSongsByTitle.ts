@@ -1,12 +1,9 @@
 import { Song } from "@/types";
-import { createServerComponentClient } from "@supabase/auth-helpers-nextjs";
-import { cookies } from "next/headers";
+import { serverClient } from "@/lib/supabase/server";
 import getSongs from "./getSongs";
 
 const getSongsByTitle = async (title: string): Promise<Song[]> => {
-  const supabase = createServerComponentClient({
-    cookies: () => cookies(),
-  });
+  const supabase = await serverClient();
 
   if (!title) {
     const allSongs = await getSongs();

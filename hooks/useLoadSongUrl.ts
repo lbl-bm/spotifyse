@@ -1,8 +1,8 @@
 import { Song } from "@/types";
-import { useSupabaseClient} from "@supabase/auth-helpers-react";
+import { browserClient } from "@/lib/supabase/browser";
 
 const useLoadSongUrl = (song:Song) => {
-  const supabaseClient = useSupabaseClient();
+  const supabaseClient = browserClient();
 
   if(!song){
     return '';

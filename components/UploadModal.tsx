@@ -1,6 +1,6 @@
 "use client";
 import uniqid from "uniqid";
-import { useSupabaseClient } from "@supabase/auth-helpers-react";
+import { browserClient } from "@/lib/supabase/browser";
 import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
 import { useState } from "react";
@@ -18,7 +18,7 @@ const UploadModal = () => {
   const [isLoading, setIsLoading] = useState(false);
   const uploadModal = useUploadModal();
   const { user } = useUser();
-  const supabaseClient = useSupabaseClient();
+  const supabaseClient = browserClient();
   const router = useRouter();
 
   const { register, handleSubmit, reset } = useForm<FieldValues>({

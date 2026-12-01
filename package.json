@@ -6,19 +6,15 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "eslint ."
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.4",
     "@radix-ui/react-slider": "^1.2.2",
-    "@supabase/auth-helpers-nextjs": "^0.10.0",
-    "@supabase/auth-helpers-react": "^0.5.0",
-    "@supabase/auth-ui-react": "^0.4.7",
-    "@supabase/auth-ui-shared": "^0.1.8",
-    "next": "15.1.0",
+    "next": "15.5.29",
     "query-string": "^9.1.1",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
     "react-hook-form": "^7.54.1",
     "react-hot-toast": "^2.4.1",
     "react-icons": "^5.4.0",
@@ -27,7 +23,9 @@
     "tailwind-merge": "^2.5.5",
     "uniqid": "^5.4.0",
     "use-sound": "^4.0.3",
-    "zustand": "^5.0.2"
+    "zustand": "^5.0.2",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.120.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
@@ -36,10 +34,11 @@
     "@types/react-dom": "^19",
     "@types/uniqid": "^5.3.4",
     "eslint": "^9",
-    "eslint-config-next": "15.1.0",
+    "eslint-config-next": "15.5.29",
     "postcss": "^8",
     "supabase": ">=1.8.1",
     "tailwindcss": "^3.3.2",
     "typescript": "^5"
-  }
+  },
+  "packageManager": "pnpm@10.15.0"
 }

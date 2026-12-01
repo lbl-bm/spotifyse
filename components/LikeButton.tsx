@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useSessionContext } from "@supabase/auth-helpers-react";
+import { browserClient } from "@/lib/supabase/browser";
 import { AiFillHeart, AiOutlineHeart } from "react-icons/ai";
 
 import useAuthModal from "@/hooks/useAuthModal";
@@ -15,7 +15,7 @@ interface LikeButtonProps {
 
 const LikeButton: React.FC<LikeButtonProps> = ({ songId }) => {
   const router = useRouter();
-  const { supabaseClient } = useSessionContext();
+  const supabaseClient = browserClient();
 
   const authModal = useAuthModal();
   const { user } = useUser();
@@ -23,6 +23,8 @@ const LikeButton: React.FC<LikeButtonProps> = ({ songId }) => {
   const [isLiked, setIsLiked] = useState(false);
 
   useEffect(() => {
+    let current = true;
+    setIsLiked(false);
     if (!user) {
       return;
     }
@@ -33,14 +35,15 @@ const LikeButton: React.FC<LikeButtonProps> = ({ songId }) => {
         .select("*")
         .eq("user_id", user.id)
         .eq("song_id", songId)
-        .single();
+        .maybeSingle();
 
-      if (!error && data) {
+      if (current && !error && data) {
         setIsLiked(true);
       }
     };
 
     fetchData();
+    return () => { current = false; };
   }, [songId, supabaseClient, user]);
 
   const Icon = isLiked ? AiFillHeart : AiOutlineHeart;
@@ -78,7 +81,7 @@ const LikeButton: React.FC<LikeButtonProps> = ({ songId }) => {
   };
 
   return (
-    <button className="hover:opacity-75 transition" onClick={handleLike}>
+    <button aria-label={isLiked ? "Remove from liked songs" : "Like song"} aria-pressed={isLiked} className="hover:opacity-75 transition" onClick={handleLike}>
       <Icon color={isLiked ? "#22c55e" : "white"} size={25} />
     </button>
   );

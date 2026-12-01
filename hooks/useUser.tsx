@@ -1,100 +1,40 @@
-import { useState } from "react";
-import {
-  useSessionContext,
-  useUser as useSupabaseUser,
-} from "@supabase/auth-helpers-react";
-import { createContext, useContext, useEffect } from "react";
-import { UserDetails, Subscription } from "@/types";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import type { User } from "@supabase/supabase-js";
+import { browserClient } from "@/lib/supabase/browser";
+import usePlayer from "./usePlayer";
 
-type UserContextType = {
-  accessToken: string | null;
-  refreshToken: string | null;
-  user: UserDetails | null;
-  isLoading: boolean;
-  subscription: Subscription | null;
-};
+const UserContext = createContext<{ user: User | null; isLoading: boolean } | undefined>(undefined);
 
-export const UserContext = createContext<UserContextType | undefined>(
-  undefined
-);
+export function MyUserContextProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const lastId = useRef<string | null | undefined>(undefined);
+  const router = useRouter();
 
-export interface Props {
-  [propName: string]: any;
+  useEffect(() => {
+    const { data } = browserClient().auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+      setIsLoading(false);
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (isLoading) return;
+    const id = user?.id ?? null;
+    if (lastId.current !== undefined && lastId.current !== id) {
+      usePlayer.getState().reset();
+      router.refresh();
+    }
+    lastId.current = id;
+  }, [user?.id, isLoading, router]);
+
+  return <UserContext.Provider value={{ user, isLoading }}>{children}</UserContext.Provider>;
 }
 
-export const MyUserContextProvider = (props: Props) => {
-  const {
-    session,
-    isLoading: isLoadingUser,
-    supabaseClient: supabase,
-  } = useSessionContext();
-  const user = useSupabaseUser();
-  const accessToken = session?.access_token ?? null;
-  const refreshToken = session?.refresh_token ?? null;
-  const [isLoadingData, setIsLoadingData] = useState(false);
-  const [userDetails, setUserDetails] = useState<UserDetails | null>(null);
-  const [subscription, setSubscription] = useState<Subscription | null>(null);
-
-  const getUserDetails = async (): Promise<UserDetails | null> => {
-    const { data, error } = await supabase.from("users").select("*").single();
-    if (error) {
-      console.error('Error fetching user details:', error);
-      return null;
-    }
-    return data;
-  };
-  
-  const getSubscription = async (): Promise<Subscription | null> => {
-    const { data, error } = await supabase
-      .from("subscriptions")
-      .select("*, prices(*, products(*))")
-      .in("status", ["trialing", "active"])
-      .single();
-    if (error) {
-      console.error('Error fetching subscription:', error);
-      return null;
-    }
-    return data;
-  };
-  
-  useEffect(() => {
-    if (user && !isLoadingUser && !userDetails && !subscription) {
-      setIsLoadingData(true);
-      Promise.allSettled([getUserDetails(), getSubscription()]).then(
-        (results) => {
-          const userDetailsPromise = results[0];
-          const subscriptionPromise = results[1];
-
-          if (userDetailsPromise.status === "fulfilled" && userDetailsPromise.value) {
-            setUserDetails(userDetailsPromise.value);
-          }
-          if (subscriptionPromise.status === "fulfilled" && subscriptionPromise.value) {
-            setSubscription(subscriptionPromise.value);
-          }
-
-          setIsLoadingData(false);
-        }
-      );
-    } else if (!user && !isLoadingUser && !isLoadingData) {
-      setUserDetails(null);
-      setSubscription(null);
-    }
-  }, [user, isLoadingUser]);
-
-  const value = {
-    accessToken,
-    refreshToken,
-    user: userDetails,
-    isLoading: isLoadingUser || isLoadingData,
-    subscription,
-  };
-  return <UserContext.Provider value={value} {...props} />;
-};
-
-export const useUser = () => {
+export function useUser() {
   const context = useContext(UserContext);
-  if (context === undefined) {
-    throw new Error("useUser must be used within a UserContextProvider");
-  }
+  if (!context) throw new Error("useUser must be used inside UserProvider");
   return context;
-};
+}

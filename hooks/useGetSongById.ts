@@ -3,12 +3,12 @@ import { toast } from "react-hot-toast";
 import { useMemo } from "react";
 
 import { Song } from "@/types";
-import { useSessionContext } from "@supabase/auth-helpers-react";
+import { browserClient } from "@/lib/supabase/browser";
 
 const useGetSongById = (id?: string) => {
   const [isLoading, setIsLoading] = useState(false);
   const [song, setSong] = useState<Song | undefined>(undefined);
-  const { supabaseClient } = useSessionContext();
+  const supabaseClient = browserClient();
 
   useEffect(() => {
     if (!id) {
